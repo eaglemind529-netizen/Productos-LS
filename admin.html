@@ -2,159 +2,1748 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jaddy INC - Gestión de Variantes</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PRODUCTOS LS | Catálogo y Admin Unificados</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        :root {
+            --bg-catalog: #ffffff;
+            --fg-catalog: #000000;
+            --bg-admin: #050505;
+            --fg-admin: #e5e5e5;
+        }
+
         body {
-            font-family: 'Inter', sans-serif;
-            background-color: #050505;
-            color: #e5e5e5;
-            background-image: radial-gradient(rgba(245, 158, 11, 0.03) 1px, transparent 0);
-            background-size: 40px 40px;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
         }
-        .glass-panel {
-            background: rgba(18, 18, 18, 0.8);
-            backdrop-filter: blur(25px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+
+        body.theme-catalog {
+            background-color: var(--bg-catalog);
+            color: var(--fg-catalog);
         }
+
+        body.theme-admin {
+            background-color: var(--bg-admin);
+            color: var(--fg-admin);
+            background-image: radial-gradient(rgba(245, 158, 11, 0.04) 1px, transparent 0);
+            background-size: 36px 36px;
+        }
+
+        /* Pestañas del portal de acceso embebido */
+        .tab-btn {
+            transition: all 0.25s ease;
+        }
+
+        .tab-btn.active {
+            background-color: #000000;
+            color: #ffffff;
+        }
+
+        /* Cuadrícula de catálogo de 2 columnas */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1px;
+            background-color: #f3f4f6;
+        }
+
+        @media (min-width: 768px) {
+            .product-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .product-card {
+            background: #ffffff;
+            padding: 16px;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .product-card:hover {
+            background-color: #fafafa;
+        }
+
+        .badge-count {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #000000;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+        }
+
+        .product-card img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+
+        /* Modal deslizable de variantes */
+        #productModal {
+            position: fixed;
+            inset: 0;
+            background: #ffffff;
+            color: #000000;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        #productModal.active {
+            display: flex;
+            transform: translateY(0);
+        }
+
+        .modal-filter-bar {
+            display: flex;
+            padding: 10px 24px;
+            gap: 8px;
+            border-bottom: 1px solid #f0f0f0;
+            background: #ffffff;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+
+        .modal-filter-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-btn {
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #777777;
+            background: #f5f5f5;
+            white-space: nowrap;
+            border: 1px solid transparent;
+            cursor: pointer;
+        }
+
+        .filter-btn.active {
+            background: #000000;
+            color: #ffffff;
+            border-color: #000000;
+        }
+
+        .modal-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 24px 100px 24px;
+        }
+
         .variant-card {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: #ffffff;
+            border-radius: 18px;
+            border: 2px solid #f0f0f0;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+            cursor: pointer;
         }
-        .variant-card:hover { border-color: rgba(245, 158, 11, 0.3); background: rgba(255, 255, 255, 0.05); }
-        input, select, textarea {
-            background: rgba(255, 255, 255, 0.02) !important;
-            border: 1px solid rgba(255, 255, 255, 0.08) !important;
+
+        .variant-card.selected {
+            border-color: #000000;
+            background: #fafafa;
+        }
+
+        .selector-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid #dddddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .variant-card.selected .selector-dot {
+            border-color: #000000;
+            background: #000000;
+        }
+
+        .variant-card.selected .selector-dot::after {
+            content: '';
+            width: 7px;
+            height: 7px;
+            background: #ffffff;
+            border-radius: 50%;
+        }
+
+        /* Barra inferior flotante del carrito */
+        #cartBar {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            max-width: 720px;
+            margin: 0 auto;
+            background: #000000;
+            color: #ffffff;
+            padding: 16px 22px;
+            border-radius: 20px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1100;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32);
+            animation: slideUp 0.25s ease;
+            cursor: pointer;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(80px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 1010;
+            background: #f0f0f0;
+            color: #000000;
+            border-radius: 50%;
+            padding: 8px;
+            cursor: pointer;
+        }
+
+        /* Estilos del Panel de Administración */
+        .glass-panel {
+            background: rgba(18, 18, 18, 0.88);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .admin-variant-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            transition: all 0.2s ease;
+        }
+
+        .admin-variant-item:hover {
+            border-color: rgba(245, 158, 11, 0.35);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .admin-input {
+            background: rgba(255, 255, 255, 0.03) !important;
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
             border-radius: 12px !important;
             padding: 10px 14px !important;
-            color: white !important;
+            color: #ffffff !important;
             outline: none !important;
             font-size: 0.875rem !important;
         }
-        input:focus { border-color: #f59e0b !important; }
-        .btn-amber { background: linear-gradient(to right, #f59e0b, #d97706); color: black; font-weight: 900; }
-        .badge-gender { font-size: 8px; font-weight: 900; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+
+        .admin-input option {
+            background-color: #141414;
+            color: #ffffff;
+        }
+
+        .admin-input:focus {
+            border-color: #f59e0b !important;
+        }
+
+        .btn-amber {
+            background: linear-gradient(to right, #f59e0b, #d97706);
+            color: #000000;
+            font-weight: 900;
+        }
+
+        .badge-gender {
+            font-size: 9px;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        /* Toast flotante no bloqueante */
+        #appToast {
+            position: fixed;
+            top: 74px;
+            right: 16px;
+            z-index: 1200;
+            max-width: 340px;
+            transition: all 0.25s ease;
+        }
     </style>
 </head>
-<body class="min-h-screen pb-20">
+<body class="theme-catalog pb-32">
 
-    <div class="max-w-6xl mx-auto px-4 pt-10">
-        <!-- Header -->
-        <header class="flex items-center justify-between mb-8">
-            <div class="flex items-center gap-4">
-                <div class="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/20">
-                    <i data-lucide="layers" class="text-black"></i>
-                </div>
-                <div>
-                    <h1 id="headerCompanyName" class="text-xl font-black italic uppercase tracking-tighter text-white leading-none">Jaddy INC</h1>
-                    <p id="headerUserEmail" class="text-[9px] font-bold text-amber-500 uppercase tracking-[0.2em]">Cargando sesión...</p>
-                </div>
-            </div>
-            <div class="flex items-center gap-4">
-                <!-- Botón acceso a Catálogo / Clientes -->
-                <a href="catalogo.html" class="bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 px-4 py-2 rounded-xl flex items-center gap-2 transition">
-                    <i data-lucide="external-link" class="w-4 h-4 text-amber-500"></i>
-                    <span class="text-[9px] font-black uppercase tracking-widest text-amber-500 italic">Ver Catálogo</span>
-                </a>
-                <button onclick="handleLogout()" class="bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 px-4 py-2 rounded-xl flex items-center gap-2 transition text-red-400">
-                    <i data-lucide="log-out" class="w-4 h-4"></i>
-                    <span class="text-[9px] font-black uppercase tracking-widest italic">Salir</span>
+    <!-- Barra superior fija para alternar entre Catálogo y Admin y cambiar de perfil/usuario -->
+    <div class="sticky top-0 z-50 bg-neutral-950 text-white border-b border-white/10 px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <span class="text-[10px] font-black uppercase tracking-widest text-amber-400 hidden sm:inline">Vista Activa:</span>
+            <div class="inline-flex bg-white/10 p-1 rounded-xl">
+                <button type="button" id="btnViewCatalog" onclick="setActiveView('catalog')" class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-white text-black transition cursor-pointer flex items-center gap-1.5">
+                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                    <span>Catálogo</span>
                 </button>
-                <div class="bg-white/5 px-4 py-2 rounded-xl border border-white/5 text-right">
-                    <span id="totalProducts" class="text-xl font-black text-white">0</span>
-                    <p class="text-[8px] text-neutral-500 uppercase font-bold italic">Categorías Base</p>
+                <button type="button" id="btnViewAdmin" onclick="setActiveView('admin')" class="px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider text-neutral-300 hover:text-white transition cursor-pointer flex items-center gap-1.5">
+                    <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                    <span>Admin</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+            <label for="profileSwitcher" class="text-[10px] font-bold uppercase text-neutral-400 hidden md:inline">Espacio Aislado:</label>
+            <select id="profileSwitcher" onchange="switchProfileSpace(this.value)" class="bg-white/10 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg border border-white/15 outline-none cursor-pointer">
+                <option value="demo-usuario-a">Usuario Demo A (Perfumería)</option>
+                <option value="demo-usuario-b">Usuario Demo B (Moda & Accesorios)</option>
+            </select>
+            <span id="activeScopeBadge" class="text-[9px] font-mono bg-amber-500/20 text-amber-300 px-2 py-1 rounded-md border border-amber-500/30">
+                ID: demo-usuario-a
+            </span>
+        </div>
+    </div>
+
+    <!-- Notificación flotante -->
+    <div id="appToast" class="hidden rounded-2xl px-4 py-3 text-xs font-bold shadow-2xl border"></div>
+
+    <!-- Pantalla de acceso / login embebido -->
+    <div id="authCheckScreen" class="fixed inset-0 top-[49px] bg-[#f9f9f9] z-40 flex items-center justify-center p-6 overflow-y-auto transition-opacity duration-300">
+        <div class="max-w-md w-full bg-white rounded-3xl p-6 shadow-xl space-y-6 border border-gray-100 my-auto text-black">
+
+            <!-- Selección inicial -->
+            <div id="gateChoiceView" class="text-center space-y-6">
+                <div class="w-16 h-16 bg-black rounded-2xl flex items-center justify-center text-white font-black italic mx-auto text-xl shadow-xl">LS</div>
+                <div class="space-y-2">
+                    <h2 class="text-xl font-black uppercase italic tracking-wider">Acceso Requerido</h2>
+                    <p class="text-xs text-gray-500 font-bold">Inicia sesión con tu cuenta aquí mismo o activa el modo de prueba para probar Catálogo y Admin aislados por usuario.</p>
+                </div>
+                <div class="space-y-3">
+                    <button type="button" onclick="openInlineAuth()" class="block w-full bg-black text-white py-4 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg hover:bg-gray-800 transition cursor-pointer">
+                        Ir al Login
+                    </button>
+                    <button type="button" onclick="enableTestMode()" class="w-full bg-gray-100 hover:bg-gray-200 text-black py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition cursor-pointer">
+                        Activar Modo de Prueba
+                    </button>
                 </div>
             </div>
-        </header>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-            <!-- Formulario Base y Configuración de Empresa -->
-            <div class="lg:col-span-4 space-y-6">
-                <!-- Panel de Configuración de Empresa -->
-                <div class="glass-panel p-6 rounded-[2rem]">
-                    <h2 class="text-xs font-black uppercase text-amber-500 mb-4 flex items-center gap-2 italic">
-                        <i data-lucide="building" class="w-4 h-4"></i> Nombre de la Empresa
-                    </h2>
-                    <div class="space-y-3">
-                        <input type="text" id="companyNameInput" placeholder="Nombre de tu empresa" class="w-full">
-                        <button type="button" onclick="saveCompanyName()" class="w-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/20 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition">
-                            Actualizar Nombre
-                        </button>
+            <!-- Login / Registro embebido -->
+            <div id="inlineAuthView" class="hidden space-y-5">
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="backToChoice()" class="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider text-gray-500 hover:text-black transition cursor-pointer">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Volver</span>
+                    </button>
+                    <span class="text-[9px] font-black uppercase tracking-widest text-gray-400">Acceso Directo</span>
+                </div>
+
+                <div class="text-center space-y-1">
+                    <div class="w-12 h-12 bg-black rounded-2xl flex items-center justify-center text-white font-black italic mx-auto text-lg shadow-lg">LS</div>
+                    <h2 class="text-lg font-black uppercase italic tracking-wider">PRODUCTOS LS</h2>
+                    <p class="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Portal de Autenticación</p>
+                </div>
+
+                <div id="authToast" class="hidden p-3.5 rounded-2xl text-xs font-bold text-center"></div>
+
+                <div class="grid grid-cols-2 gap-2 bg-gray-100 p-1.5 rounded-2xl">
+                    <button type="button" onclick="switchAuthTab('login')" id="tabLogin" class="tab-btn active py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider cursor-pointer">Iniciar Sesión</button>
+                    <button type="button" onclick="switchAuthTab('register')" id="tabRegister" class="tab-btn py-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider text-gray-500 cursor-pointer">Registrarse</button>
+                </div>
+
+                <form id="inlineLoginForm" onsubmit="handleInlineLogin(event)" class="space-y-3.5">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Correo Electrónico</label>
+                        <input type="email" id="loginEmail" required placeholder="correo@ejemplo.com" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-black transition">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Contraseña</label>
+                        <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-black transition">
+                    </div>
+                    <button type="submit" class="w-full bg-black text-white py-4 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg hover:bg-gray-800 transition cursor-pointer">
+                        Ingresar al Catálogo
+                    </button>
+                </form>
+
+                <form id="inlineRegisterForm" onsubmit="handleInlineRegister(event)" class="space-y-3.5 hidden">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Nombre Completo</label>
+                        <input type="text" id="regName" required placeholder="Tu Nombre" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-black transition">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Nombre del Negocio</label>
+                        <input type="text" id="regBusiness" required placeholder="Ej: PRODUCTOS LS" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-black transition">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Correo Electrónico</label>
+                        <input type="email" id="regEmail" required placeholder="correo@ejemplo.com" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-black transition">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold uppercase text-gray-400 tracking-wider">Contraseña</label>
+                        <input type="password" id="regPassword" required placeholder="••••••••" class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none focus:border-black transition">
+                    </div>
+                    <button type="submit" class="w-full bg-black text-white py-4 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg hover:bg-gray-800 transition cursor-pointer">
+                        Crear Cuenta y Negocio
+                    </button>
+                </form>
+
+                <div class="relative flex py-2 items-center">
+                    <div class="flex-grow border-t border-gray-100"></div>
+                    <span class="flex-shrink mx-3 text-[9px] font-bold text-gray-400 uppercase tracking-widest">O continúa con</span>
+                    <div class="flex-grow border-t border-gray-100"></div>
+                </div>
+
+                <button type="button" onclick="handleInlineGoogleSignIn()" class="w-full flex items-center justify-center gap-3 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-black py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                    </svg>
+                    Google
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contenedor principal cuando la sesión o modo de prueba está activo -->
+    <div id="mainAppContainer" class="hidden">
+
+        <!-- VISTA 1: CATÁLOGO MULTIPRODUCTO -->
+        <section id="catalogView" class="bg-white text-black min-h-screen">
+            <header class="p-5 bg-white border-b border-gray-100 flex justify-between items-center sticky top-[49px] z-30">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div id="headerLogoBadge" class="w-8 h-8 bg-black rounded-lg flex items-center justify-center text-white font-bold text-xs italic shrink-0">LS</div>
+                    <div class="min-w-0">
+                        <h1 id="headerBrandName" class="font-black text-[13px] uppercase tracking-tighter italic leading-none truncate">PRODUCTOS LS</h1>
+                        <p id="headerSubStatus" class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mt-0.5 truncate">Catálogo</p>
                     </div>
                 </div>
-
-                <div class="glass-panel p-6 rounded-[2rem]">
-                    <h2 class="text-xs font-black uppercase text-amber-500 mb-6 flex items-center gap-2 italic">
-                        <i data-lucide="package" class="w-4 h-4"></i> Producto Principal
-                    </h2>
-                    
-                    <form id="mainForm" class="space-y-4">
-                        <input type="hidden" id="mainId">
-                        
-                        <div class="space-y-1">
-                            <label class="text-[10px] uppercase font-bold text-neutral-500 ml-1">Nombre General</label>
-                            <input type="text" id="mainName" placeholder="Ej: Perfumes Árabes" required class="w-full">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="text-[10px] uppercase font-bold text-neutral-500 ml-1">WhatsApp de Pedidos (Sin +)</label>
-                            <input type="text" id="mainWhatsApp" placeholder="Ej: 573001234567" required class="w-full border-green-500/20">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="text-[10px] uppercase font-bold text-neutral-500 ml-1">Categoría Principal</label>
-                            <select id="mainCategory" class="w-full" required>
-                                <option value="dama">Dama</option>
-                                <option value="caballero">Caballero</option>
-                                <option value="unisex">Unisex</option>
-                            </select>
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="text-[10px] uppercase font-bold text-neutral-500 ml-1">Imagen Principal</label>
-                            <input type="text" id="mainImg" placeholder="Link de foto de portada" required class="w-full">
-                        </div>
-
-                        <div class="space-y-1">
-                            <label class="text-[10px] uppercase font-bold text-neutral-500 ml-1">Descripción corta</label>
-                            <textarea id="mainDesc" rows="2" class="w-full resize-none" placeholder="Opcional..."></textarea>
-                        </div>
-
-                        <button type="submit" id="mainSubmit" class="w-full btn-amber py-4 rounded-xl text-xs uppercase italic mt-2">
-                            Registrar Producto Base
-                        </button>
-                        <button type="button" onclick="resetAll()" id="cancelBtn" class="w-full text-white/40 text-[9px] uppercase font-bold hidden">Cancelar y Limpiar</button>
-                    </form>
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button type="button" onclick="setActiveView('admin')" class="text-[9px] font-black uppercase tracking-wider px-3 py-1.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition cursor-pointer">
+                        Ir a Admin
+                    </button>
+                    <button type="button" onclick="logout()" class="text-[9px] font-black uppercase tracking-wider px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition cursor-pointer">
+                        Salir
+                    </button>
+                    <div class="relative">
+                        <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                        <div id="cartCountBadge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-[8px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</div>
+                    </div>
                 </div>
+            </header>
+
+            <div id="catalogEmptyMsg" class="hidden p-10 text-center text-xs font-bold text-gray-400">
+                No hay productos registrados en el panel de administración para este usuario. Cambia a <strong>Admin</strong> para agregar productos.
             </div>
 
-            <!-- Inventario y Gestión -->
-            <div class="lg:col-span-8 space-y-6">
-                <!-- PANEL DE VARIANTES -->
-                <div id="variantSection" class="hidden glass-panel p-6 rounded-[2rem] border-amber-500/40 bg-amber-500/[0.03]">
-                    <div class="flex items-center justify-between mb-6">
+            <div id="catalogGrid" class="product-grid"></div>
+        </section>
+
+        <!-- VISTA 2: PANEL DE ADMINISTRACIÓN -->
+        <section id="adminView" class="hidden min-h-screen text-neutral-200">
+            <div class="max-w-6xl mx-auto px-4 pt-8 pb-24">
+                <header class="flex flex-wrap items-center justify-between gap-4 mb-8">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-amber-500 rounded-xl flex items-center justify-center shadow-lg shadow-amber-500/20">
+                            <i data-lucide="layers" class="text-black"></i>
+                        </div>
                         <div>
-                            <h2 class="text-xs font-black uppercase text-amber-500 italic">Agregar Variantes a:</h2>
-                            <p id="currentProductName" class="text-xl font-black text-white uppercase italic"></p>
+                            <h1 id="headerCompanyName" class="text-xl font-black italic uppercase tracking-tighter text-white leading-none">PRODUCTOS LS</h1>
+                            <p id="headerUserEmail" class="text-[9px] font-bold text-amber-500 uppercase tracking-[0.2em] mt-1">Espacio aislado por usuario</p>
                         </div>
-                        <button onclick="closeVariants()" class="bg-white/5 p-2 rounded-full hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <button type="button" onclick="setActiveView('catalog')" class="bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 px-4 py-2 rounded-xl flex items-center gap-2 transition cursor-pointer">
+                            <i data-lucide="eye" class="w-4 h-4 text-amber-500"></i>
+                            <span class="text-[9px] font-black uppercase tracking-widest text-amber-500 italic">Ver Catálogo</span>
+                        </button>
+                        <button type="button" onclick="logout()" class="bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 px-4 py-2 rounded-xl flex items-center gap-2 transition text-red-400 cursor-pointer">
+                            <i data-lucide="log-out" class="w-4 h-4"></i>
+                            <span class="text-[9px] font-black uppercase tracking-widest italic">Salir</span>
+                        </button>
+                        <div class="bg-white/5 px-4 py-2 rounded-xl border border-white/10 text-right">
+                            <span id="totalProducts" class="text-xl font-black text-white">0</span>
+                            <p class="text-[8px] text-neutral-400 uppercase font-bold italic">Categorías Base</p>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    <!-- Columna izquierda: Nombre de empresa y Producto Principal -->
+                    <div class="lg:col-span-4 space-y-6">
+                        <div class="glass-panel p-6 rounded-[2rem]">
+                            <h2 class="text-xs font-black uppercase text-amber-500 mb-4 flex items-center gap-2 italic">
+                                <i data-lucide="building" class="w-4 h-4"></i> Nombre de la Empresa
+                            </h2>
+                            <div class="space-y-3">
+                                <input type="text" id="companyNameInput" placeholder="Nombre de tu empresa" class="w-full admin-input">
+                                <button type="button" onclick="saveCompanyName()" class="w-full bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border border-amber-500/30 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition cursor-pointer">
+                                    Actualizar Nombre
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="glass-panel p-6 rounded-[2rem]">
+                            <h2 id="mainFormTitle" class="text-xs font-black uppercase text-amber-500 mb-6 flex items-center gap-2 italic">
+                                <i data-lucide="package" class="w-4 h-4"></i> Producto Principal
+                            </h2>
+
+                            <form id="mainForm" onsubmit="handleMainFormSubmit(event)" class="space-y-4">
+                                <input type="hidden" id="mainId">
+
+                                <div class="space-y-1">
+                                    <label class="text-[10px] uppercase font-bold text-neutral-400 ml-1">Nombre General</label>
+                                    <input type="text" id="mainName" placeholder="Ej: Perfumes Árabes" required class="w-full admin-input">
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="text-[10px] uppercase font-bold text-neutral-400 ml-1">WhatsApp de Pedidos (Sin +)</label>
+                                    <input type="text" id="mainWhatsApp" placeholder="Ej: 584120000000" required class="w-full admin-input">
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="text-[10px] uppercase font-bold text-neutral-400 ml-1">Categoría Principal</label>
+                                    <select id="mainCategory" class="w-full admin-input" required>
+                                        <option value="dama">Dama</option>
+                                        <option value="caballero">Caballero</option>
+                                        <option value="unisex">Unisex</option>
+                                    </select>
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="text-[10px] uppercase font-bold text-neutral-400 ml-1">Imagen Principal (URL o vacía para auto)</label>
+                                    <input type="text" id="mainImg" placeholder="https://... o dejar vacío" class="w-full admin-input">
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="text-[10px] uppercase font-bold text-neutral-400 ml-1">Descripción corta</label>
+                                    <textarea id="mainDesc" rows="2" class="w-full resize-none admin-input" placeholder="Opcional..."></textarea>
+                                </div>
+
+                                <button type="submit" id="mainSubmit" class="w-full btn-amber py-4 rounded-xl text-xs uppercase italic mt-2 cursor-pointer">
+                                    Registrar Producto Base
+                                </button>
+                                <button type="button" onclick="resetAll()" id="cancelBtn" class="w-full text-neutral-400 hover:text-white text-[10px] uppercase font-bold py-2 hidden cursor-pointer">
+                                    Cancelar y Limpiar
+                                </button>
+                            </form>
+                        </div>
                     </div>
 
-                    <form id="variantForm" class="space-y-4">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="space-y-3">
-                                <input type="text" id="varTitle" placeholder="Nombre Variante (ej: Chocolate)" required class="w-full border-amber-500/20">
-                                <select id="varGender" class="w-full" required>
-                                    <option value="Dama">Dama</option>
-                                    <option value="Caballero">Caballero</option>
-                                    <option value="Unisex">Unisex</option>
-                                </select>
-                                <input type="text" id="varSize" placeholder="Presentación (ej: 100ml)" required class="w-full">
+                    <!-- Columna derecha: Panel de Variantes e Inventario -->
+                    <div class="lg:col-span-8 space-y-6">
+                        <div id="variantSection" class="hidden glass-panel p-6 rounded-[2rem] border-amber-500/40 bg-amber-500/[0.04]">
+                            <div class="flex items-center justify-between mb-6">
+                                <div>
+                                    <h2 class="text-xs font-black uppercase text-amber-500 italic">Agregar / Editar Variantes en:</h2>
+                                    <p id="currentProductName" class="text-xl font-black text-white uppercase italic"></p>
+                                </div>
+                                <button type="button" onclick="closeVariants()" class="bg-white/10 p-2 rounded-full hover:bg-white/20 cursor-pointer">
+                                    <i data-lucide="x" class="w-5 h-5 text-white"></i>
+                                </button>
                             </div>
-                            <div class="space-y-3">
-                                <input type="text" id="
+
+                            <form id="variantForm" onsubmit="handleVariantFormSubmit(event)" class="space-y-4">
+                                <input type="hidden" id="editingVariantId">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="space-y-3">
+                                        <input type="text" id="varTitle" placeholder="Nombre Variante (ej: Chocolate)" required class="w-full admin-input">
+                                        <select id="varGender" class="w-full admin-input" required>
+                                            <option value="Dama">Dama</option>
+                                            <option value="Caballero">Caballero</option>
+                                            <option value="Unisex">Unisex</option>
+                                        </select>
+                                        <input type="text" id="varSize" placeholder="Presentación (ej: 100ml)" required class="w-full admin-input">
+                                    </div>
+                                    <div class="space-y-3">
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <input type="number" step="0.01" id="varPriceOld" placeholder="Precio Anterior" class="w-full admin-input">
+                                            <input type="number" step="0.01" id="varPriceNew" placeholder="Precio Actual" required class="w-full admin-input">
+                                        </div>
+                                        <input type="text" id="varImg" placeholder="URL imagen variante (opcional)" class="w-full admin-input">
+                                        <button type="submit" id="varSubmitBtn" class="w-full btn-amber py-3 rounded-xl text-[11px] uppercase italic cursor-pointer">
+                                            Guardar Variante
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+
+                            <div id="variantsList" class="mt-6 space-y-2.5"></div>
+                        </div>
+
+                        <div class="glass-panel p-6 rounded-[2rem]">
+                            <div class="flex items-center justify-between mb-5">
+                                <h2 class="text-xs font-black uppercase text-amber-500 flex items-center gap-2 italic">
+                                    <i data-lucide="boxes" class="w-4 h-4"></i> Inventario del Usuario
+                                </h2>
+                                <span class="text-[10px] text-neutral-400">Sincronizado en tiempo real con el Catálogo</span>
+                            </div>
+                            <div id="adminProductsList" class="space-y-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal deslizable de selección de variantes en Catálogo -->
+    <div id="productModal">
+        <button type="button" onclick="closeModal()" class="close-btn">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <div class="pt-14 px-6 pb-4">
+            <h2 id="modalTitle" class="text-2xl font-black italic uppercase leading-none mb-1">---</h2>
+            <p id="modalDesc" class="text-xs text-gray-500 mt-1 hidden"></p>
+            <p class="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-2">Elige tus favoritos</p>
+        </div>
+
+        <div class="modal-filter-bar">
+            <button type="button" onclick="filterModalVariants('todos')" id="m-btn-todos" class="filter-btn active">Todos</button>
+            <button type="button" onclick="filterModalVariants('dama')" id="m-btn-dama" class="filter-btn">Dama</button>
+            <button type="button" onclick="filterModalVariants('caballero')" id="m-btn-caballero" class="filter-btn">Caballero</button>
+            <button type="button" onclick="filterModalVariants('unisex')" id="m-btn-unisex" class="filter-btn">Unisex</button>
+        </div>
+
+        <div class="modal-scroll">
+            <div id="variantsContainer"></div>
+        </div>
+
+        <div class="p-5 border-t border-gray-100 bg-white">
+            <button type="button" onclick="closeModal()" class="w-full bg-black text-white py-4 rounded-xl font-black uppercase text-[11px] tracking-widest cursor-pointer">
+                Confirmar Selección
+            </button>
+        </div>
+    </div>
+
+    <!-- Barra inferior flotante del carrito -->
+    <div id="cartBar" onclick="sendOrder()">
+        <div class="flex flex-col">
+            <span id="cartBarCount" class="text-[9px] font-bold uppercase tracking-widest opacity-70">0 productos</span>
+            <span id="cartBarTotal" class="text-base font-black italic">$0.00</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <span class="text-[10px] font-black uppercase italic tracking-wider">Hacer pedido</span>
+            <i data-lucide="send" class="w-4 h-4"></i>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signInWithPopup,
+            GoogleAuthProvider,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            onSnapshot,
+            query,
+            where,
+            doc,
+            getDoc,
+            setDoc,
+            addDoc,
+            updateDoc,
+            deleteDoc
+        } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+        // Configuración Firebase del catálogo
+        const firebaseConfig = {
+            apiKey: "AIzaSyCrjjeOoXPOtJDXDfrHLOA4Ny0QW2zfVWk",
+            authDomain: "apps-d45d6.firebaseapp.com",
+            projectId: "apps-d45d6",
+            storageBucket: "apps-d45d6.firebasestorage.app",
+            messagingSenderId: "502648373937",
+            appId: "1:502648373937:web:8c3beaa2a6c9289a4d9890"
+        };
+
+        let app = null;
+        let auth = null;
+        let db = null;
+        let googleProvider = null;
+        let firebaseReady = false;
+
+        try {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+            googleProvider = new GoogleAuthProvider();
+            firebaseReady = true;
+        } catch (err) {
+            console.warn("Firebase no disponible en este entorno, usando almacenamiento local aislado por usuario:", err);
+            firebaseReady = false;
+        }
+
+        // Semillas iniciales aisladas por usuario/espacio para demostrar independencia entre cuentas
+        const INITIAL_SPACES = {
+            "demo-usuario-a": {
+                businessName: "Aromas de Oriente LS",
+                ownerLabel: "demo-usuario-a (Modo Prueba)",
+                products: [
+                    {
+                        id: "prod-a-1",
+                        name: "Perfumes Árabes",
+                        whatsapp: "584121112233",
+                        category: "unisex",
+                        description: "Fragancias orientales de alta fijación y presencia.",
+                        img: "https://placehold.co/400x400/ffffff/000000?text=Perfumes+Arabes",
+                        variants: [
+                            { id: "var-a-1", title: "Chocolate Noir", gender: "Unisex", size: "100ml", priceOld: 45, priceNew: 32, img: "" },
+                            { id: "var-a-2", title: "Oud Imperial", gender: "Caballero", size: "100ml", priceOld: 52, priceNew: 39, img: "" },
+                            { id: "var-a-3", title: "Amber Rose", gender: "Dama", size: "100ml", priceOld: 44, priceNew: 30, img: "" }
+                        ]
+                    }
+                ]
+            },
+            "demo-usuario-b": {
+                businessName: "Estudio Urbano MX",
+                ownerLabel: "demo-usuario-b (Modo Prueba)",
+                products: [
+                    {
+                        id: "prod-b-1",
+                        name: "Accesorios & Relojes",
+                        whatsapp: "525512345678",
+                        category: "caballero",
+                        description: "Piezas minimalistas y cronógrafos de uso diario.",
+                        img: "https://placehold.co/400x400/ffffff/000000?text=Estudio+Urbano",
+                        variants: [
+                            { id: "var-b-1", title: "Crono Acero Mate", gender: "Caballero", size: "42mm", priceOld: 80, priceNew: 59, img: "" },
+                            { id: "var-b-2", title: "Dije Aura Dorada", gender: "Dama", size: "Única", priceOld: 35, priceNew: 24, img: "" }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // Claves localStorage aisladas por usuario/espacio
+        const getSpaceProductsKey = (spaceId) => `ls_space_products_${spaceId}`;
+        const getSpaceBrandKey = (spaceId) => `ls_space_brand_${spaceId}`;
+
+        // Estado global de la aplicación
+        let activeView = 'catalog'; // 'catalog' | 'admin'
+        let currentSpaceId = localStorage.getItem('ls_active_space_id') || 'demo-usuario-a';
+        let isAuthenticated = false;
+        let currentFirebaseUser = null;
+        let products = [];
+        let cart = [];
+        let currentProductId = null;
+        let currentModalFilter = 'todos';
+        let activeAdminProductId = null;
+        let unsubscribeProducts = null;
+        let unsubscribeUserDoc = null;
+
+        // BroadcastChannel para sincronizar pestañas/ventanas del mismo navegador al instante
+        const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('ls_catalog_admin_sync') : null;
+        if (syncChannel) {
+            syncChannel.onmessage = (event) => {
+                const payload = event.data;
+                if (payload && payload.spaceId === currentSpaceId) {
+                    loadLocalSpaceState(currentSpaceId);
+                }
+            };
+        }
+
+        function broadcastSpaceChange(spaceId) {
+            if (syncChannel) {
+                syncChannel.postMessage({ spaceId, ts: Date.now() });
+            }
+        }
+
+        function showToast(msg, type = 'info') {
+            const toast = document.getElementById('appToast');
+            const styles = {
+                info: 'bg-neutral-900 text-white border-white/15',
+                success: 'bg-emerald-950 text-emerald-200 border-emerald-500/40',
+                error: 'bg-red-950 text-red-200 border-red-500/40'
+            };
+            toast.className = `fixed top-[64px] right-4 z-[1200] max-w-sm rounded-2xl px-4 py-3 text-xs font-bold shadow-2xl border ${styles[type] || styles.info}`;
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        const cleanUrl = (url) => {
+            if (!url || !String(url).trim()) {
+                return "https://placehold.co/400x400/ffffff/000000?text=PRODUCTOS+LS";
+            }
+            return String(url)
+                .trim()
+                .replace('dl=0', 'raw=1')
+                .replace('www.dropbox.com', 'dl.dropboxusercontent.com');
+        };
+
+        function updateBranding(businessName, ownerInfoText = '') {
+            const name = (businessName || "PRODUCTOS LS").trim();
+            document.getElementById('headerBrandName').innerText = name;
+            document.getElementById('headerCompanyName').innerText = name;
+            document.getElementById('companyNameInput').value = name;
+            document.title = `${name} | Catálogo y Admin`;
+
+            const words = name.split(/\s+/).filter(Boolean);
+            let initials = "LS";
+            if (words.length >= 2) {
+                initials = (words[0][0] + words[1][0]).toUpperCase();
+            } else if (words.length === 1 && words[0].length >= 2) {
+                initials = words[0].substring(0, 2).toUpperCase();
+            }
+            document.getElementById('headerLogoBadge').innerText = initials;
+
+            if (ownerInfoText) {
+                document.getElementById('headerUserEmail').innerText = ownerInfoText;
+                document.getElementById('headerSubStatus').innerText = `Catálogo • ${ownerInfoText}`;
+            }
+        }
+
+        function updateScopeBadge() {
+            const badge = document.getElementById('activeScopeBadge');
+            badge.textContent = `ID: ${currentSpaceId}`;
+            const switcher = document.getElementById('profileSwitcher');
+            const existingOpt = Array.from(switcher.options).find(o => o.value === currentSpaceId);
+            if (existingOpt) {
+                switcher.value = currentSpaceId;
+            } else if (!switcher.querySelector(`option[value="${currentSpaceId}"]`)) {
+                const opt = document.createElement('option');
+                opt.value = currentSpaceId;
+                opt.textContent = `Cuenta: ${currentSpaceId}`;
+                switcher.appendChild(opt);
+                switcher.value = currentSpaceId;
+            }
+        }
+
+        // Alternar entre vista Catálogo y vista Admin
+        window.setActiveView = (view) => {
+            activeView = view;
+            const btnCatalog = document.getElementById('btnViewCatalog');
+            const btnAdmin = document.getElementById('btnViewAdmin');
+            const catalogSection = document.getElementById('catalogView');
+            const adminSection = document.getElementById('adminView');
+
+            if (view === 'admin') {
+                document.body.classList.remove('theme-catalog');
+                document.body.classList.add('theme-admin');
+                btnAdmin.className = "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-amber-400 text-black transition cursor-pointer flex items-center gap-1.5";
+                btnCatalog.className = "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider text-neutral-300 hover:text-white transition cursor-pointer flex items-center gap-1.5";
+                catalogSection.classList.add('hidden');
+                adminSection.classList.remove('hidden');
+                renderAdminProducts();
+                if (activeAdminProductId) {
+                    renderAdminVariants(activeAdminProductId);
+                }
+            } else {
+                document.body.classList.remove('theme-admin');
+                document.body.classList.add('theme-catalog');
+                btnCatalog.className = "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-white text-black transition cursor-pointer flex items-center gap-1.5";
+                btnAdmin.className = "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider text-neutral-300 hover:text-white transition cursor-pointer flex items-center gap-1.5";
+                adminSection.classList.add('hidden');
+                catalogSection.classList.remove('hidden');
+                renderCatalog();
+            }
+            lucide.createIcons();
+        };
+
+        // Cambiar de espacio aislado para probar independencia entre usuarios
+        window.switchProfileSpace = (spaceId) => {
+            currentSpaceId = spaceId;
+            localStorage.setItem('ls_active_space_id', spaceId);
+            cart = [];
+            activeAdminProductId = null;
+            document.getElementById('variantSection').classList.add('hidden');
+            closeModal();
+            updateScopeBadge();
+            connectSpaceData(spaceId, currentFirebaseUser);
+            showToast(`Cambiado a espacio aislado: ${spaceId}`, 'info');
+        };
+
+        // Inicializar espacio local si aún no existe en localStorage
+        function ensureLocalSpaceInitialized(spaceId) {
+            const pKey = getSpaceProductsKey(spaceId);
+            const bKey = getSpaceBrandKey(spaceId);
+            if (!localStorage.getItem(pKey)) {
+                const seed = INITIAL_SPACES[spaceId] || {
+                    businessName: `Negocio ${spaceId}`,
+                    ownerLabel: spaceId,
+                    products: []
+                };
+                localStorage.setItem(pKey, JSON.stringify(seed.products));
+                localStorage.setItem(bKey, seed.businessName);
+            }
+        }
+
+        function loadLocalSpaceState(spaceId) {
+            ensureLocalSpaceInitialized(spaceId);
+            const bName = localStorage.getItem(getSpaceBrandKey(spaceId)) || "PRODUCTOS LS";
+            const ownerText = currentFirebaseUser ? `${currentFirebaseUser.email || currentFirebaseUser.uid}` : `Espacio: ${spaceId}`;
+            updateBranding(bName, ownerText);
+
+            try {
+                const raw = JSON.parse(localStorage.getItem(getSpaceProductsKey(spaceId)) || '[]');
+                products = Array.isArray(raw) ? raw : [];
+            } catch (e) {
+                products = [];
+            }
+            syncCartWithLatestProducts();
+            renderCatalog();
+            renderAdminProducts();
+            if (activeAdminProductId) {
+                renderAdminVariants(activeAdminProductId);
+            }
+        }
+
+        function saveLocalSpaceProducts(spaceId, nextProducts) {
+            localStorage.setItem(getSpaceProductsKey(spaceId), JSON.stringify(nextProducts));
+            broadcastSpaceChange(spaceId);
+        }
+
+        function cleanupFirestoreListeners() {
+            if (unsubscribeProducts) { unsubscribeProducts(); unsubscribeProducts = null; }
+            if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
+        }
+
+        // Conectar datos aislados por usuario/espacio (Firestore + respaldo local por espacio)
+        function connectSpaceData(spaceId, fbUser) {
+            cleanupFirestoreListeners();
+            loadLocalSpaceState(spaceId);
+
+            if (!firebaseReady || !fbUser) return;
+
+            try {
+                unsubscribeUserDoc = onSnapshot(doc(db, "users", fbUser.uid), (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data.businessName) {
+                            localStorage.setItem(getSpaceBrandKey(spaceId), data.businessName);
+                            updateBranding(data.businessName, fbUser.email || fbUser.uid);
+                        }
+                    }
+                }, (err) => {
+                    console.warn("Respaldo local activo para perfil:", err.message);
+                });
+
+                const q = query(collection(db, "products"), where("userId", "==", fbUser.uid));
+                unsubscribeProducts = onSnapshot(q, (snapshot) => {
+                    if (!snapshot.empty) {
+                        const remoteList = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        remoteList.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                        products = remoteList;
+                        saveLocalSpaceProducts(spaceId, products);
+                        syncCartWithLatestProducts();
+                        renderCatalog();
+                        renderAdminProducts();
+                        if (activeAdminProductId) {
+                            renderAdminVariants(activeAdminProductId);
+                        }
+                    }
+                }, (err) => {
+                    console.warn("Respaldo local activo para productos:", err.message);
+                });
+            } catch (e) {
+                console.warn("Error conectando Firestore:", e);
+            }
+        }
+
+        // Funciones del portal de autenticación embebido
+        function showAuthToast(message, isError = true) {
+            const toast = document.getElementById('authToast');
+            toast.innerText = message;
+            toast.className = `p-3.5 rounded-2xl text-xs font-bold text-center ${
+                isError
+                    ? 'bg-red-50 text-red-600 border border-red-100'
+                    : 'bg-green-50 text-green-600 border border-green-100'
+            }`;
+            toast.classList.remove('hidden');
+        }
+
+        window.openInlineAuth = () => {
+            document.getElementById('gateChoiceView').classList.add('hidden');
+            document.getElementById('inlineAuthView').classList.remove('hidden');
+            document.getElementById('authToast').classList.add('hidden');
+            lucide.createIcons();
+        };
+
+        window.backToChoice = () => {
+            document.getElementById('inlineAuthView').classList.add('hidden');
+            document.getElementById('gateChoiceView').classList.remove('hidden');
+            lucide.createIcons();
+        };
+
+        window.switchAuthTab = (tab) => {
+            const lBtn = document.getElementById('tabLogin');
+            const rBtn = document.getElementById('tabRegister');
+            const lForm = document.getElementById('inlineLoginForm');
+            const rForm = document.getElementById('inlineRegisterForm');
+            document.getElementById('authToast').classList.add('hidden');
+
+            if (tab === 'login') {
+                lBtn.classList.add('active');
+                lBtn.classList.remove('text-gray-500');
+                rBtn.classList.remove('active');
+                rBtn.classList.add('text-gray-500');
+                lForm.classList.remove('hidden');
+                rForm.classList.add('hidden');
+            } else {
+                rBtn.classList.add('active');
+                rBtn.classList.remove('text-gray-500');
+                lBtn.classList.remove('active');
+                lBtn.classList.add('text-gray-500');
+                rForm.classList.remove('hidden');
+                lForm.classList.add('hidden');
+            }
+        };
+
+        window.handleInlineLogin = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!firebaseReady || !auth) {
+                const spaceFromEmail = 'user_' + email.replace(/[^a-zA-Z0-9]/g, '_');
+                currentSpaceId = spaceFromEmail;
+                localStorage.setItem('ls_active_space_id', currentSpaceId);
+                localStorage.setItem('ls_test_mode', '1');
+                isAuthenticated = true;
+                showAppScreen();
+                return;
+            }
+
+            try {
+                localStorage.removeItem('ls_test_mode');
+                const cred = await signInWithEmailAndPassword(auth, email, password);
+                currentSpaceId = cred.user.uid;
+                localStorage.setItem('ls_active_space_id', currentSpaceId);
+                showAuthToast("¡Sesión iniciada! Cargando tu espacio aislado...", false);
+            } catch (error) {
+                showAuthToast("Error al iniciar sesión: " + error.message, true);
+            }
+        };
+
+        window.handleInlineRegister = async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            const business = document.getElementById('regBusiness').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+
+            if (!firebaseReady || !auth) {
+                const spaceFromEmail = 'user_' + email.replace(/[^a-zA-Z0-9]/g, '_');
+                currentSpaceId = spaceFromEmail;
+                localStorage.setItem('ls_active_space_id', currentSpaceId);
+                localStorage.setItem(getSpaceBrandKey(currentSpaceId), business);
+                localStorage.setItem(getSpaceProductsKey(currentSpaceId), JSON.stringify([]));
+                localStorage.setItem('ls_test_mode', '1');
+                isAuthenticated = true;
+                showAppScreen();
+                return;
+            }
+
+            try {
+                localStorage.removeItem('ls_test_mode');
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                const user = cred.user;
+                currentSpaceId = user.uid;
+                localStorage.setItem('ls_active_space_id', currentSpaceId);
+                localStorage.setItem(getSpaceBrandKey(currentSpaceId), business);
+                if (!localStorage.getItem(getSpaceProductsKey(currentSpaceId))) {
+                    localStorage.setItem(getSpaceProductsKey(currentSpaceId), JSON.stringify([]));
+                }
+
+                await setDoc(doc(db, "users", user.uid), {
+                    name,
+                    businessName: business,
+                    email,
+                    createdAt: new Date().toISOString()
+                }, { merge: true });
+
+                showAuthToast("¡Cuenta y negocio creados!", false);
+            } catch (error) {
+                if (error.code === 'auth/email-already-in-use') {
+                    showAuthToast("Este correo ya está registrado. Por favor, inicia sesión.", true);
+                    switchAuthTab('login');
+                    document.getElementById('loginEmail').value = email;
+                } else {
+                    showAuthToast("Error en el registro: " + error.message, true);
+                }
+            }
+        };
+
+        window.handleInlineGoogleSignIn = async () => {
+            if (!firebaseReady || !auth) {
+                enableTestMode();
+                return;
+            }
+            try {
+                localStorage.removeItem('ls_test_mode');
+                const result = await signInWithPopup(auth, googleProvider);
+                const user = result.user;
+                currentSpaceId = user.uid;
+                localStorage.setItem('ls_active_space_id', currentSpaceId);
+                const userDocRef = doc(db, "users", user.uid);
+                const userDoc = await getDoc(userDocRef);
+                if (!userDoc.exists()) {
+                    const defaultBusiness = user.displayName ? `${user.displayName} Shop` : "Mi Catálogo";
+                    localStorage.setItem(getSpaceBrandKey(currentSpaceId), defaultBusiness);
+                    await setDoc(userDocRef, {
+                        name: user.displayName || "Usuario Google",
+                        businessName: defaultBusiness,
+                        email: user.email,
+                        createdAt: new Date().toISOString()
+                    }, { merge: true });
+                }
+                showAuthToast("¡Acceso con Google exitoso!", false);
+            } catch (error) {
+                showAuthToast("Error con Google: " + error.message, true);
+            }
+        };
+
+        window.enableTestMode = () => {
+            localStorage.setItem('ls_test_mode', '1');
+            if (!currentSpaceId) currentSpaceId = 'demo-usuario-a';
+            localStorage.setItem('ls_active_space_id', currentSpaceId);
+            isAuthenticated = true;
+            showAppScreen();
+        };
+
+        window.logout = async () => {
+            localStorage.removeItem('ls_test_mode');
+            cart = [];
+            activeAdminProductId = null;
+            document.getElementById('variantSection').classList.add('hidden');
+            closeModal();
+            updateCartUI();
+            if (firebaseReady && auth && auth.currentUser) {
+                try {
+                    await signOut(auth);
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+            isAuthenticated = false;
+            showAuthScreen();
+        };
+
+        function showAuthScreen() {
+            const authScreen = document.getElementById('authCheckScreen');
+            const mainApp = document.getElementById('mainAppContainer');
+            authScreen.classList.remove('hidden');
+            authScreen.style.display = 'flex';
+            authScreen.style.opacity = '1';
+            mainApp.classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function showAppScreen() {
+            const authScreen = document.getElementById('authCheckScreen');
+            const mainApp = document.getElementById('mainAppContainer');
+            authScreen.style.opacity = '0';
+            setTimeout(() => {
+                authScreen.style.display = 'none';
+                authScreen.classList.add('hidden');
+                mainApp.classList.remove('hidden');
+                updateScopeBadge();
+                connectSpaceData(currentSpaceId, currentFirebaseUser);
+                setActiveView(activeView);
+                lucide.createIcons();
+            }, 200);
+        }
+
+        // Funciones del Catálogo
+        function getProductPriceText(p) {
+            const variants = Array.isArray(p.variants) ? p.variants : [];
+            if (variants.length > 0) {
+                const prices = variants
+                    .map(v => parseFloat(v.priceNew))
+                    .filter(n => !Number.isNaN(n));
+                if (prices.length > 0) {
+                    return `$${Math.min(...prices).toFixed(2)}`;
+                }
+            }
+            if (p.priceNew !== undefined && p.priceNew !== null && p.priceNew !== '') {
+                const num = parseFloat(p.priceNew);
+                return Number.isNaN(num) ? `$${p.priceNew}` : `$${num.toFixed(2)}`;
+            }
+            return '---';
+        }
+
+        function renderCatalog() {
+            const grid = document.getElementById('catalogGrid');
+            const emptyMsg = document.getElementById('catalogEmptyMsg');
+            grid.innerHTML = '';
+
+            if (!products || products.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            products.forEach(p => {
+                const variants = Array.isArray(p.variants) ? p.variants : [];
+                const selectedCount = cart.filter(item => item.pId === p.id).length;
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.onclick = () => openProductModal(p.id);
+                card.innerHTML = `
+                    ${selectedCount > 0 ? `<div class="badge-count">${selectedCount}</div>` : ''}
+                    <img src="${cleanUrl(p.img)}" alt="${p.name}" onerror="this.onerror=null;this.src='https://placehold.co/400x400/ffffff/000000?text=Producto';">
+                    <h3 class="font-bold text-xs uppercase tracking-tight text-gray-900 truncate">${p.name}</h3>
+                    <p class="text-[11px] font-black text-black mt-1">${getProductPriceText(p)}</p>
+                    <p class="text-[9px] text-gray-400 font-semibold uppercase mt-0.5">${variants.length} variantes</p>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        window.openProductModal = (prodId) => {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+            currentProductId = prodId;
+            currentModalFilter = 'todos';
+
+            document.getElementById('modalTitle').innerText = prod.name;
+            const descEl = document.getElementById('modalDesc');
+            if (prod.description) {
+                descEl.innerText = prod.description;
+                descEl.classList.remove('hidden');
+            } else {
+                descEl.classList.add('hidden');
+            }
+
+            ['todos', 'dama', 'caballero', 'unisex'].forEach(f => {
+                const btn = document.getElementById(`m-btn-${f}`);
+                btn.classList.toggle('active', f === 'todos');
+            });
+
+            renderModalVariants();
+            const modal = document.getElementById('productModal');
+            modal.classList.add('active');
+            lucide.createIcons();
+        };
+
+        window.closeModal = () => {
+            const modal = document.getElementById('productModal');
+            modal.classList.remove('active');
+            currentProductId = null;
+        };
+
+        window.filterModalVariants = (genderFilter) => {
+            currentModalFilter = genderFilter;
+            ['todos', 'dama', 'caballero', 'unisex'].forEach(f => {
+                const btn = document.getElementById(`m-btn-${f}`);
+                btn.classList.toggle('active', f === genderFilter);
+            });
+            renderModalVariants();
+        };
+
+        function renderModalVariants() {
+            const container = document.getElementById('variantsContainer');
+            const prod = products.find(p => p.id === currentProductId);
+            container.innerHTML = '';
+            if (!prod) return;
+
+            const variants = Array.isArray(prod.variants) ? prod.variants : [];
+            const filtered = variants.filter(v => {
+                if (currentModalFilter === 'todos') return true;
+                return String(v.gender || '').toLowerCase() === currentModalFilter;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-center text-xs font-bold text-gray-400 py-8">No hay variantes en esta categoría.</p>`;
+                return;
+            }
+
+            filtered.forEach(v => {
+                const vId = v.id || (v.title + v.size);
+                const isSelected = cart.some(item => item.pId === prod.id && item.vId === vId);
+                const priceNew = parseFloat(v.priceNew) || 0;
+                const priceOld = parseFloat(v.priceOld) || 0;
+
+                const row = document.createElement('div');
+                row.className = `variant-card ${isSelected ? 'selected' : ''}`;
+                row.onclick = () => toggleVariantInCart(prod, v, vId);
+                row.innerHTML = `
+                    <div class="selector-dot"></div>
+                    <img src="${cleanUrl(v.img || prod.img)}" alt="${v.title}" class="w-12 h-12 rounded-xl object-contain bg-gray-50 p-1 shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/120x120/ffffff/000000?text=Var';">
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-black uppercase text-black truncate">${v.title}</p>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase">${v.gender || 'Unisex'} • ${v.size || 'Estándar'}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        ${priceOld > priceNew ? `<span class="text-[10px] line-through text-gray-400 block">$${priceOld.toFixed(2)}</span>` : ''}
+                        <span class="text-sm font-black text-black">$${priceNew.toFixed(2)}</span>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function toggleVariantInCart(prod, variant, vId) {
+            const idx = cart.findIndex(item => item.pId === prod.id && item.vId === vId);
+            if (idx >= 0) {
+                cart.splice(idx, 1);
+            } else {
+                cart.push({
+                    pId: prod.id,
+                    vId,
+                    pName: prod.name,
+                    vName: variant.title,
+                    size: variant.size,
+                    price: parseFloat(variant.priceNew) || 0,
+                    wa: (prod.whatsapp || "584120000000").replace(/\D/g, '')
+                });
+            }
+            renderModalVariants();
+            renderCatalog();
+            updateCartUI();
+        }
+
+        function syncCartWithLatestProducts() {
+            const updated = [];
+            cart.forEach(item => {
+                const prod = products.find(p => p.id === item.pId);
+                if (!prod) return;
+                const variants = Array.isArray(prod.variants) ? prod.variants : [];
+                const v = variants.find(vr => (vr.id || (vr.title + vr.size)) === item.vId);
+                if (!v) return;
+                updated.push({
+                    pId: prod.id,
+                    vId: item.vId,
+                    pName: prod.name,
+                    vName: v.title,
+                    size: v.size,
+                    price: parseFloat(v.priceNew) || 0,
+                    wa: (prod.whatsapp || "584120000000").replace(/\D/g, '')
+                });
+            });
+            cart = updated;
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const bar = document.getElementById('cartBar');
+            const countEl = document.getElementById('cartBarCount');
+            const totalEl = document.getElementById('cartBarTotal');
+            const badge = document.getElementById('cartCountBadge');
+
+            const count = cart.length;
+            const total = cart.reduce((acc, item) => acc + (parseFloat(item.price) || 0), 0);
+
+            if (count > 0) {
+                bar.style.display = 'flex';
+                countEl.innerText = `${count} ${count === 1 ? 'producto' : 'productos'}`;
+                totalEl.innerText = `$${total.toFixed(2)}`;
+                badge.innerText = count;
+                badge.classList.remove('hidden');
+            } else {
+                bar.style.display = 'none';
+                badge.classList.add('hidden');
+            }
+        }
+
+        window.sendOrder = () => {
+            if (cart.length === 0) return;
+            const brand = document.getElementById('headerBrandName').innerText || "PRODUCTOS LS";
+            const phone = cart[0].wa || "584120000000";
+            let lines = [`Hola *${brand}*, deseo realizar el siguiente pedido:`];
+            let total = 0;
+            cart.forEach((item, i) => {
+                const pr = parseFloat(item.price) || 0;
+                total += pr;
+                lines.push(`${i + 1}. *${item.pName}* - ${item.vName} (${item.size}) - $${pr.toFixed(2)}`);
+            });
+            lines.push(`\n*Total: $${total.toFixed(2)}*`);
+            const url = `https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        };
+
+        // Funciones del Panel de Administración
+        window.saveCompanyName = async () => {
+            const input = document.getElementById('companyNameInput');
+            const newName = (input.value || '').trim();
+            if (!newName) {
+                showToast("Escribe un nombre de empresa válido.", "error");
+                return;
+            }
+            localStorage.setItem(getSpaceBrandKey(currentSpaceId), newName);
+            updateBranding(newName, currentFirebaseUser ? (currentFirebaseUser.email || currentFirebaseUser.uid) : `Espacio: ${currentSpaceId}`);
+            broadcastSpaceChange(currentSpaceId);
+
+            if (firebaseReady && db && currentFirebaseUser) {
+                try {
+                    await setDoc(doc(db, "users", currentFirebaseUser.uid), {
+                        businessName: newName,
+                        updatedAt: new Date().toISOString()
+                    }, { merge: true });
+                } catch (err) {
+                    console.warn("Guardado local aplicado:", err.message);
+                }
+            }
+            showToast("Nombre de empresa actualizado y sincronizado con el Catálogo.", "success");
+        };
+
+        window.handleMainFormSubmit = async (e) => {
+            e.preventDefault();
+            const editingId = document.getElementById('mainId').value.trim();
+            const name = document.getElementById('mainName').value.trim();
+            const whatsapp = document.getElementById('mainWhatsApp').value.trim().replace(/\D/g, '');
+            const category = document.getElementById('mainCategory').value;
+            const imgInput = document.getElementById('mainImg').value.trim();
+            const description = document.getElementById('mainDesc').value.trim();
+
+            if (!name || !whatsapp) {
+                showToast("Completa el nombre y el WhatsApp del producto.", "error");
+                return;
+            }
+
+            const img = imgInput || `https://placehold.co/400x400/ffffff/000000?text=${encodeURIComponent(name)}`;
+
+            if (editingId) {
+                products = products.map(p => p.id === editingId ? {
+                    ...p,
+                    name,
+                    whatsapp,
+                    category,
+                    img,
+                    description
+                } : p);
+
+                if (firebaseReady && db && currentFirebaseUser && !editingId.startsWith('prod-')) {
+                    try {
+                        await updateDoc(doc(db, "products", editingId), {
+                            name, whatsapp, category, img, description
+                        });
+                    } catch (err) {
+                        console.warn(err);
+                    }
+                }
+                showToast("Producto base actualizado.", "success");
+            } else {
+                const newProd = {
+                    id: 'prod-' + Date.now(),
+                    userId: currentFirebaseUser ? currentFirebaseUser.uid : currentSpaceId,
+                    name,
+                    whatsapp,
+                    category,
+                    img,
+                    description,
+                    variants: [],
+                    createdAt: Date.now()
+                };
+                products.push(newProd);
+                activeAdminProductId = newProd.id;
+
+                if (firebaseReady && db && currentFirebaseUser) {
+                    try {
+                        const docRef = await addDoc(collection(db, "products"), newProd);
+                        newProd.id = docRef.id;
+                        activeAdminProductId = docRef.id;
+                        products[products.length - 1] = newProd;
+                    } catch (err) {
+                        console.warn(err);
+                    }
+                }
+                showToast("Producto registrado. Ahora puedes agregar sus variantes.", "success");
+            }
+
+            saveLocalSpaceProducts(currentSpaceId, products);
+            resetAll();
+            renderAdminProducts();
+            renderCatalog();
+            if (activeAdminProductId) {
+                openVariants(activeAdminProductId);
+            }
+        };
+
+        window.editMainProduct = (prodId) => {
+            const p = products.find(item => item.id === prodId);
+            if (!p) return;
+            document.getElementById('mainId').value = p.id;
+            document.getElementById('mainName').value = p.name || '';
+            document.getElementById('mainWhatsApp').value = p.whatsapp || '';
+            document.getElementById('mainCategory').value = p.category || 'unisex';
+            document.getElementById('mainImg').value = p.img || '';
+            document.getElementById('mainDesc').value = p.description || '';
+            document.getElementById('mainSubmit').textContent = 'Guardar Cambios del Producto';
+            document.getElementById('cancelBtn').classList.remove('hidden');
+        };
+
+        window.deleteMainProduct = async (prodId) => {
+            products = products.filter(p => p.id !== prodId);
+            if (activeAdminProductId === prodId) {
+                activeAdminProductId = null;
+                document.getElementById('variantSection').classList.add('hidden');
+            }
+            saveLocalSpaceProducts(currentSpaceId, products);
+
+            if (firebaseReady && db && currentFirebaseUser && !prodId.startsWith('prod-')) {
+                try {
+                    await deleteDoc(doc(db, "products", prodId));
+                } catch (err) {
+                    console.warn(err);
+                }
+            }
+            syncCartWithLatestProducts();
+            renderAdminProducts();
+            renderCatalog();
+            showToast("Producto eliminado del inventario.", "info");
+        };
+
+        window.resetAll = () => {
+            document.getElementById('mainForm').reset();
+            document.getElementById('mainId').value = '';
+            document.getElementById('mainSubmit').textContent = 'Registrar Producto Base';
+            document.getElementById('cancelBtn').classList.add('hidden');
+        };
+
+        window.openVariants = (prodId) => {
+            const p = products.find(item => item.id === prodId);
+            if (!p) return;
+            activeAdminProductId = prodId;
+            document.getElementById('currentProductName').textContent = p.name;
+            document.getElementById('variantSection').classList.remove('hidden');
+            document.getElementById('editingVariantId').value = '';
+            document.getElementById('varSubmitBtn').textContent = 'Guardar Variante';
+            renderAdminVariants(prodId);
+            lucide.createIcons();
+        };
+
+        window.closeVariants = () => {
+            activeAdminProductId = null;
+            document.getElementById('variantSection').classList.add('hidden');
+        };
+
+        window.handleVariantFormSubmit = async (e) => {
+            e.preventDefault();
+            if (!activeAdminProductId) return;
+            const pIndex = products.findIndex(p => p.id === activeAdminProductId);
+            if (pIndex < 0) return;
+
+            const editVarId = document.getElementById('editingVariantId').value.trim();
+            const title = document.getElementById('varTitle').value.trim();
+            const gender = document.getElementById('varGender').value;
+            const size = document.getElementById('varSize').value.trim();
+            const priceOld = parseFloat(document.getElementById('varPriceOld').value) || 0;
+            const priceNew = parseFloat(document.getElementById('varPriceNew').value) || 0;
+            const img = document.getElementById('varImg').value.trim();
+
+            const currentVariants = Array.isArray(products[pIndex].variants) ? [...products[pIndex].variants] : [];
+
+            if (editVarId) {
+                const vIdx = currentVariants.findIndex(v => v.id === editVarId);
+                if (vIdx >= 0) {
+                    currentVariants[vIdx] = { ...currentVariants[vIdx], title, gender, size, priceOld, priceNew, img };
+                }
+            } else {
+                currentVariants.push({
+                    id: 'var-' + Date.now(),
+                    title,
+                    gender,
+                    size,
+                    priceOld,
+                    priceNew,
+                    img
+                });
+            }
+
+            products[pIndex] = { ...products[pIndex], variants: currentVariants };
+            saveLocalSpaceProducts(currentSpaceId, products);
+
+            if (firebaseReady && db && currentFirebaseUser && !products[pIndex].id.startsWith('prod-')) {
+                try {
+                    await updateDoc(doc(db, "products", products[pIndex].id), { variants: currentVariants });
+                } catch (err) {
+                    console.warn(err);
+                }
+            }
+
+            document.getElementById('variantForm').reset();
+            document.getElementById('editingVariantId').value = '';
+            document.getElementById('varSubmitBtn').textContent = 'Guardar Variante';
+            renderAdminVariants(activeAdminProductId);
+            renderAdminProducts();
+            syncCartWithLatestProducts();
+            renderCatalog();
+            showToast("Variante guardada y reflejada en el Catálogo.", "success");
+        };
+
+        window.editVariantItem = (varId) => {
+            const prod = products.find(p => p.id === activeAdminProductId);
+            if (!prod || !Array.isArray(prod.variants)) return;
+            const v = prod.variants.find(item => item.id === varId);
+            if (!v) return;
+            document.getElementById('editingVariantId').value = v.id;
+            document.getElementById('varTitle').value = v.title || '';
+            document.getElementById('varGender').value = v.gender || 'Unisex';
+            document.getElementById('varSize').value = v.size || '';
+            document.getElementById('varPriceOld').value = v.priceOld || '';
+            document.getElementById('varPriceNew').value = v.priceNew || '';
+            document.getElementById('varImg').value = v.img || '';
+            document.getElementById('varSubmitBtn').textContent = 'Actualizar Variante';
+        };
+
+        window.deleteVariantItem = async (varId) => {
+            const pIndex = products.findIndex(p => p.id === activeAdminProductId);
+            if (pIndex < 0) return;
+            const nextVariants = (products[pIndex].variants || []).filter(v => v.id !== varId);
+            products[pIndex] = { ...products[pIndex], variants: nextVariants };
+            saveLocalSpaceProducts(currentSpaceId, products);
+
+            if (firebaseReady && db && currentFirebaseUser && !products[pIndex].id.startsWith('prod-')) {
+                try {
+                    await updateDoc(doc(db, "products", products[pIndex].id), { variants: nextVariants });
+                } catch (err) {
+                    console.warn(err);
+                }
+            }
+            renderAdminVariants(activeAdminProductId);
+            renderAdminProducts();
+            syncCartWithLatestProducts();
+            renderCatalog();
+            showToast("Variante eliminada.", "info");
+        };
+
+        function renderAdminVariants(prodId) {
+            const list = document.getElementById('variantsList');
+            const prod = products.find(p => p.id === prodId);
+            list.innerHTML = '';
+            if (!prod) return;
+            const variants = Array.isArray(prod.variants) ? prod.variants : [];
+            if (variants.length === 0) {
+                list.innerHTML = `<p class="text-xs text-neutral-400">Aún no hay variantes registradas para este producto.</p>`;
+                return;
+            }
+
+            variants.forEach(v => {
+                const row = document.createElement('div');
+                row.className = 'admin-variant-item p-3 rounded-2xl flex items-center justify-between gap-3';
+                row.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black text-white uppercase truncate">${v.title}</span>
+                            <span class="badge-gender bg-amber-500/20 text-amber-300">${v.gender || 'Unisex'}</span>
+                            <span class="text-[10px] text-neutral-400">${v.size || ''}</span>
+                        </div>
+                        <p class="text-[11px] text-amber-400 font-bold mt-0.5">$${(parseFloat(v.priceNew) || 0).toFixed(2)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="editVariantItem('${v.id}')" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-bold text-white cursor-pointer">Editar</button>
+                        <button type="button" onclick="deleteVariantItem('${v.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-[10px] font-bold text-red-300 cursor-pointer">Borrar</button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function renderAdminProducts() {
+            const list = document.getElementById('adminProductsList');
+            const totalEl = document.getElementById('totalProducts');
+            totalEl.textContent = String(products.length);
+            list.innerHTML = '';
+
+            if (!products || products.length === 0) {
+                list.innerHTML = `<p class="text-xs text-neutral-400 py-6 text-center">No hay productos creados en este espacio de usuario.</p>`;
+                return;
+            }
+
+            products.forEach(p => {
+                const vCount = Array.isArray(p.variants) ? p.variants.length : 0;
+                const card = document.createElement('div');
+                card.className = 'admin-variant-item p-4 rounded-2xl flex flex-wrap items-center justify-between gap-4';
+                card.innerHTML = `
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <img src="${cleanUrl(p.img)}" alt="${p.name}" class="w-14 h-14 rounded-xl object-contain bg-white p-1 shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/120x120/ffffff/000000?text=Prod';">
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-black text-white uppercase italic truncate">${p.name}</h3>
+                            <p class="text-[10px] text-neutral-400 uppercase font-bold">
+                                Categoría: ${p.category || 'unisex'} • ${vCount} variantes • WA: ${p.whatsapp || '-'}
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button type="button" onclick="openVariants('${p.id}')" class="px-3 py-2 rounded-xl bg-amber-500 text-black text-[10px] font-black uppercase cursor-pointer">
+                            Variantes (${vCount})
+                        </button>
+                        <button type="button" onclick="editMainProduct('${p.id}')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-[10px] font-bold uppercase cursor-pointer">
+                            Editar
+                        </button>
+                        <button type="button" onclick="deleteMainProduct('${p.id}')" class="px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-300 text-[10px] font-bold uppercase cursor-pointer">
+                            Eliminar
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // Arranque inicial
+        function bootstrap() {
+            updateScopeBadge();
+            ensureLocalSpaceInitialized(currentSpaceId);
+
+            const testMode = localStorage.getItem('ls_test_mode') === '1';
+
+            if (firebaseReady && auth) {
+                onAuthStateChanged(auth, (user) => {
+                    currentFirebaseUser = user || null;
+                    if (user) {
+                        isAuthenticated = true;
+                        currentSpaceId = user.uid;
+                        localStorage.setItem('ls_active_space_id', currentSpaceId);
+                        showAppScreen();
+                    } else if (testMode) {
+                        isAuthenticated = true;
+                        showAppScreen();
+                    } else {
+                        isAuthenticated = false;
+                        showAuthScreen();
+                    }
+                });
+            } else if (testMode) {
+                isAuthenticated = true;
+                showAppScreen();
+            } else {
+                showAuthScreen();
+            }
+            lucide.createIcons();
+        }
+
+        bootstrap();
+    </script>
+</body>
+</html>
