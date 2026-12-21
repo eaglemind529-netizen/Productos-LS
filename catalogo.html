@@ -3,34 +3,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>PRODUCTOS LS | Catálogo Multiproducto</title>
+    <title>PRODUCTOS LS | Catálogo</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #ffffff;
+            background-color: #f9f9f9;
             color: #000000;
             overflow-x: hidden;
         }
-        .tab-btn { transition: all 0.25s ease; }
-        .tab-btn.active { background-color: #000000; color: #ffffff; }
         .product-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
-            gap: 1px;
-            background-color: #f3f4f6;
+            gap: 12px;
+        }
+        @media (min-width: 768px) {
+            .product-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 16px;
+            }
         }
         .product-card {
             background: #ffffff;
-            padding: 15px;
+            border-radius: 20px;
+            padding: 14px;
             text-align: center;
             position: relative;
             cursor: pointer;
-            transition: background-color 0.2s ease;
+            border: 1px solid #f0f0f0;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
-        .product-card:hover { background-color: #fafafa; }
+        .product-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+        }
+        .product-card.is-out-of-stock {
+            opacity: 0.72;
+        }
+        .product-card.is-out-of-stock img {
+            filter: grayscale(100%);
+        }
+        .status-badge {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+            z-index: 2;
+        }
+        .status-out {
+            background: #ef4444;
+            color: #ffffff;
+        }
+        .status-ok {
+            background: #10b981;
+            color: #ffffff;
+        }
         .badge-count {
             position: absolute;
             top: 10px;
@@ -39,19 +74,13 @@
             color: #ffffff;
             font-size: 10px;
             font-weight: 800;
-            width: 20px;
-            height: 20px;
+            width: 22px;
+            height: 22px;
             border-radius: 50%;
             display: flex;
             align-items: center;
             justify-content: center;
-            border: 2px solid #ffffff;
-        }
-        .product-card img {
-            width: 100%;
-            aspect-ratio: 1 / 1;
-            object-fit: contain;
-            margin-bottom: 8px;
+            z-index: 2;
         }
         #productModal {
             position: fixed;
@@ -61,57 +90,65 @@
             display: none;
             flex-direction: column;
             transform: translateY(100%);
-            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        #productModal.active { display: flex; transform: translateY(0); }
-        .modal-filter-bar {
+        #productModal.active {
             display: flex;
-            padding: 10px;
-            gap: 6px;
-            border-bottom: 1px solid #f0f0f0;
-            background: #ffffff;
-            overflow-x: auto;
-            scrollbar-width: none;
+            transform: translateY(0);
         }
-        .modal-filter-bar::-webkit-scrollbar { display: none; }
         .filter-btn {
             padding: 8px 14px;
             border-radius: 10px;
-            font-size: 9px;
+            font-size: 10px;
             font-weight: 800;
             text-transform: uppercase;
-            color: #999999;
-            background: #f9f9f9;
+            color: #6b7280;
+            background: #f3f4f6;
             white-space: nowrap;
-            border: 1px solid transparent;
             cursor: pointer;
         }
-        .filter-btn.active { background: #000000; color: #ffffff; border-color: #000000; }
-        .modal-scroll { flex: 1; overflow-y: auto; padding: 15px; }
+        .filter-btn.active {
+            background: #000000;
+            color: #ffffff;
+        }
         .variant-card {
             display: flex;
             align-items: center;
             gap: 12px;
             padding: 12px;
             background: #ffffff;
-            border-radius: 18px;
+            border-radius: 16px;
             border: 2px solid #f0f0f0;
             margin-bottom: 10px;
-            transition: all 0.2s ease;
             cursor: pointer;
+            transition: all 0.2s ease;
         }
-        .variant-card.selected { border-color: #000000; background: #fafafa; }
+        .variant-card.selected {
+            border-color: #000000;
+            background: #fafafa;
+        }
+        .variant-card.is-out-of-stock {
+            opacity: 0.6;
+            cursor: not-allowed;
+            background: #fafafa;
+        }
+        .variant-card.is-out-of-stock img {
+            filter: grayscale(100%);
+        }
         .selector-dot {
             width: 22px;
             height: 22px;
             border-radius: 50%;
-            border: 2px solid #dddddd;
+            border: 2px solid #d1d5db;
             display: flex;
             align-items: center;
             justify-content: center;
             flex-shrink: 0;
         }
-        .variant-card.selected .selector-dot { border-color: #000000; background: #000000; }
+        .variant-card.selected .selector-dot {
+            border-color: #000000;
+            background: #000000;
+        }
         .variant-card.selected .selector-dot::after {
             content: '';
             width: 7px;
@@ -122,8 +159,10 @@
         #cartBar {
             position: fixed;
             bottom: 20px;
-            left: 20px;
-            right: 20px;
+            left: 16px;
+            right: 16px;
+            max-width: 720px;
+            margin: 0 auto;
             background: #000000;
             color: #ffffff;
             padding: 16px 22px;
@@ -132,52 +171,24 @@
             justify-content: space-between;
             align-items: center;
             z-index: 1100;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-            animation: slideUp 0.3s ease;
-            cursor: pointer;
-        }
-        @keyframes slideUp {
-            from { transform: translateY(100px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        .close-btn {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            z-index: 1010;
-            background: #f0f0f0;
-            border-radius: 50%;
-            padding: 8px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
             cursor: pointer;
         }
     </style>
 </head>
 <body class="pb-32">
 
-    <!-- Toast para confirmación de enlace copiado o avisos -->
-    <div id="shareToast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[1200] bg-black text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-xl">
-        Enlace del catálogo copiado
-    </div>
+    <!-- Aviso flotante no bloqueante -->
+    <div id="catalogToast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[1200] bg-black text-white px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-xl"></div>
 
-    <!-- Modal de respaldo para copiar enlace si el portapapeles está restringido -->
-    <div id="shareFallbackModal" class="hidden fixed inset-0 z-[1300] bg-black/60 flex items-center justify-center p-6">
-        <div class="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl border border-gray-100">
-            <h3 class="text-sm font-black uppercase italic tracking-wider">Enlace para Clientes</h3>
-            <input id="shareFallbackInput" type="text" readonly class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold outline-none">
-            <div class="flex justify-end gap-2">
-                <button type="button" onclick="closeShareFallback()" class="px-4 py-2 rounded-xl bg-black text-white text-[10px] font-black uppercase cursor-pointer">Cerrar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Pantalla de acceso (SOLO se muestra si NO vienes desde un enlace compartido ?tienda=...) -->
-    <div id="authCheckScreen" class="fixed inset-0 bg-[#f9f9f9] z-50 flex items-center justify-center p-6 overflow-y-auto transition-opacity duration-300">
+    <!-- Pantalla de seguridad (solo si no se entra con enlace compartido ?tienda=) -->
+    <div id="authCheckScreen" class="fixed inset-0 bg-[#f9f9f9] z-50 flex items-center justify-center p-6 overflow-y-auto transition-opacity duration-300" style="display: none;">
         <div class="max-w-md w-full bg-white rounded-3xl p-6 shadow-xl space-y-6 border border-gray-100 my-auto">
             <div id="gateChoiceView" class="text-center space-y-6">
                 <div class="w-16 h-16 bg-black rounded-2xl flex items-center justify-center text-white font-black italic mx-auto text-xl shadow-xl">LS</div>
                 <div class="space-y-2">
                     <h2 class="text-xl font-black uppercase italic tracking-wider">Acceso al Catálogo</h2>
-                    <p class="text-xs text-gray-500 font-bold">Inicia sesión para cargar tu catálogo y generar tu enlace para clientes, o entra al modo de prueba.</p>
+                    <p class="text-xs text-gray-500 font-bold">Inicia sesión con tu cuenta para cargar tu catálogo o activa el modo de prueba.</p>
                 </div>
                 <div class="space-y-3">
                     <button type="button" onclick="openInlineAuth()" class="block w-full bg-black text-white py-4 rounded-xl text-[11px] font-black uppercase tracking-widest shadow-lg hover:bg-gray-800 transition cursor-pointer">
@@ -223,73 +234,70 @@
         </div>
     </div>
 
-    <!-- Vista exclusiva del Catálogo (SIN acceso a Admin) -->
-    <div id="mainCatalogView" class="opacity-0 transition-opacity duration-300">
-        <header class="p-5 bg-white border-b border-gray-100 flex justify-between items-center sticky top-0 z-40">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div id="headerLogoBadge" class="w-8 h-8 bg-black rounded-lg flex items-center justify-center text-white font-bold text-xs italic shrink-0">LS</div>
-                <div class="min-w-0">
-                    <h1 id="headerBrandName" class="font-black text-[13px] uppercase tracking-tighter italic leading-none truncate">PRODUCTOS LS</h1>
-                    <p id="headerSubStatus" class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mt-0.5 truncate">Catálogo</p>
-                </div>
+    <!-- Header público del catálogo -->
+    <header class="p-4 sm:p-5 bg-white border-b border-gray-100 flex justify-between items-center sticky top-0 z-40">
+        <div class="flex items-center gap-3 min-w-0">
+            <div id="headerLogoBadge" class="w-9 h-9 bg-black rounded-xl flex items-center justify-center text-white font-black text-xs italic shrink-0">LS</div>
+            <div class="min-w-0">
+                <h1 id="headerBrandName" class="font-black text-sm uppercase tracking-tight italic leading-none truncate">PRODUCTOS LS</h1>
+                <p id="headerSubStatus" class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mt-0.5 truncate">Catálogo en línea</p>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-                <!-- Botón de compartir enlace directo (solo visible para el dueño autenticado o modo prueba, oculto para el cliente que entra por link) -->
-                <button type="button" id="shareBtn" onclick="copyShareLink()" class="hidden text-[9px] font-black uppercase tracking-wider px-3 py-1.5 rounded-lg bg-black text-white hover:bg-gray-800 transition cursor-pointer flex items-center gap-1.5">
-                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                    <span>Compartir</span>
-                </button>
-                <div class="relative">
-                    <i data-lucide="shopping-bag" class="w-6 h-6"></i>
-                    <div id="cartCountBadge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-[8px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</div>
-                </div>
-            </div>
-        </header>
+        </div>
+        <div class="relative shrink-0">
+            <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+            <div id="cartCountBadge" class="hidden absolute -top-2 -right-2 bg-red-500 text-white text-[8px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</div>
+        </div>
+    </header>
 
-        <div id="catalogEmptyMsg" class="hidden p-8 text-center text-xs font-bold text-gray-400">
-            No hay productos disponibles en este catálogo por el momento.
+    <!-- Contenido principal -->
+    <main class="max-w-4xl mx-auto p-4 sm:p-6">
+        <div id="catalogEmptyMsg" class="hidden bg-white rounded-3xl p-10 text-center border border-gray-100 shadow-sm">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">No hay productos disponibles en este catálogo por el momento.</p>
         </div>
 
         <div id="catalogGrid" class="product-grid"></div>
-    </div>
+    </main>
 
-    <!-- Modal de variantes -->
+    <!-- Modal deslizable de variantes -->
     <div id="productModal">
-        <button type="button" onclick="closeModal()" class="close-btn">
+        <button type="button" onclick="closeModal()" class="absolute top-4 right-4 z-10 bg-gray-100 hover:bg-gray-200 rounded-full p-2 cursor-pointer">
             <i data-lucide="x" class="w-5 h-5"></i>
         </button>
 
-        <div class="pt-14 px-6 pb-4">
-            <h2 id="modalTitle" class="text-2xl font-black italic uppercase leading-none mb-1">---</h2>
-            <p id="modalDesc" class="text-xs text-gray-500 mt-1 hidden"></p>
+        <div class="pt-14 px-6 pb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="modalTitle" class="text-2xl font-black italic uppercase leading-none">---</h2>
+                <span id="modalProductStatus" class="text-[9px] font-black uppercase px-2.5 py-1 rounded-full"></span>
+            </div>
+            <p id="modalDesc" class="text-xs text-gray-500 mt-1.5 hidden"></p>
             <p class="text-[9px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-2">Elige tus favoritos</p>
         </div>
 
-        <div class="modal-filter-bar">
+        <div class="flex gap-2 px-6 py-2.5 border-b border-gray-100 overflow-x-auto">
             <button type="button" onclick="filterModalVariants('todos')" id="m-btn-todos" class="filter-btn active">Todos</button>
             <button type="button" onclick="filterModalVariants('dama')" id="m-btn-dama" class="filter-btn">Dama</button>
             <button type="button" onclick="filterModalVariants('caballero')" id="m-btn-caballero" class="filter-btn">Caballero</button>
             <button type="button" onclick="filterModalVariants('unisex')" id="m-btn-unisex" class="filter-btn">Unisex</button>
         </div>
 
-        <div class="modal-scroll">
+        <div class="flex-1 overflow-y-auto px-6 py-4">
             <div id="variantsContainer"></div>
         </div>
 
-        <div class="p-6 border-t border-gray-100 bg-white">
+        <div class="p-5 border-t border-gray-100 bg-white">
             <button type="button" onclick="closeModal()" class="w-full bg-black text-white py-4 rounded-xl font-black uppercase text-[11px] tracking-widest cursor-pointer">
                 Confirmar Selección
             </button>
         </div>
     </div>
 
-    <!-- Barra de pedido por WhatsApp -->
+    <!-- Barra flotante de pedido por WhatsApp -->
     <div id="cartBar" onclick="sendOrder()">
         <div class="flex flex-col">
             <span id="cartBarCount" class="text-[9px] font-bold uppercase tracking-widest opacity-70">0 productos</span>
-            <span id="cartBarTotal" class="text-base font-black italic">$0</span>
+            <span id="cartBarTotal" class="text-base font-black italic">$0.00</span>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5">
             <span class="text-[10px] font-black uppercase italic tracking-wider">Hacer pedido</span>
             <i data-lucide="send" class="w-4 h-4"></i>
         </div>
@@ -297,20 +305,17 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-        import {
-            getAuth,
-            onAuthStateChanged,
-            signInWithEmailAndPassword
-        } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
         import {
             getFirestore,
             collection,
-            onSnapshot,
             query,
             where,
+            onSnapshot,
             doc
         } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
+        // Configuración compartida de Firebase
         const firebaseConfig = {
             apiKey: "AIzaSyCrjjeOoXPOtJDXDfrHLOA4Ny0QW2zfVWk",
             authDomain: "apps-d45d6.firebaseapp.com",
@@ -324,7 +329,6 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        // Parámetro de enlace compartido para clientes: index.html?tienda=OWNER_ID
         const urlParams = new URLSearchParams(window.location.search);
         const sharedOwnerId = urlParams.get('tienda');
 
@@ -332,7 +336,6 @@
         let cart = [];
         let currentProductId = null;
         let currentModalFilter = 'todos';
-        let activeOwnerId = sharedOwnerId || null;
         let unsubscribeProducts = null;
         let unsubscribeUserDoc = null;
 
@@ -346,32 +349,13 @@
                 .replace('www.dropbox.com', 'dl.dropboxusercontent.com');
         };
 
-        function updateBranding(businessName) {
-            const name = (businessName || "PRODUCTOS LS").trim();
-            document.getElementById('headerBrandName').innerText = name;
-            document.title = `${name} | Catálogo`;
-
-            const words = name.split(/\s+/).filter(Boolean);
-            let initials = "LS";
-            if (words.length >= 2) {
-                initials = (words[0][0] + words[1][0]).toUpperCase();
-            } else if (words.length === 1 && words[0].length >= 2) {
-                initials = words[0].substring(0, 2).toUpperCase();
-            }
-            document.getElementById('headerLogoBadge').innerText = initials;
-        }
-
         function showToast(msg) {
-            const t = document.getElementById('shareToast');
-            t.innerText = msg;
-            t.classList.remove('hidden');
-            clearTimeout(window.__shareTimer);
-            window.__shareTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+            const el = document.getElementById('catalogToast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(window.__catToastTimer);
+            window.__catToastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
         }
-
-        window.closeShareFallback = () => {
-            document.getElementById('shareFallbackModal').classList.add('hidden');
-        };
 
         function showAuthToast(message, isError = true) {
             const toast = document.getElementById('authToast');
@@ -382,6 +366,18 @@
                     : 'bg-green-50 text-green-600 border border-green-100'
             }`;
             toast.classList.remove('hidden');
+        }
+
+        function showAuthScreen() {
+            const screen = document.getElementById('authCheckScreen');
+            screen.style.display = 'flex';
+            setTimeout(() => { screen.style.opacity = '1'; }, 10);
+        }
+
+        function hideAuthScreen() {
+            const screen = document.getElementById('authCheckScreen');
+            screen.style.opacity = '0';
+            setTimeout(() => { screen.style.display = 'none'; }, 250);
         }
 
         window.openInlineAuth = () => {
@@ -410,52 +406,33 @@
             }
         };
 
-        window.copyShareLink = async () => {
-            if (!activeOwnerId) return;
-            const url = `${window.location.origin}${window.location.pathname}?tienda=${encodeURIComponent(activeOwnerId)}`;
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(url);
-                    showToast("Enlace para clientes copiado");
-                    return;
-                }
-            } catch (_) {}
-            const input = document.getElementById('shareFallbackInput');
-            input.value = url;
-            document.getElementById('shareFallbackModal').classList.remove('hidden');
-            input.focus();
-            input.select();
-            try { document.execCommand('copy'); } catch (_) {}
+        window.enableTestMode = () => {
+            localStorage.setItem('testMode', 'true');
+            const spaceId = localStorage.getItem('ls_active_space_id') || 'demo-usuario-a';
+            loadLocalSpace(spaceId);
+            hideAuthScreen();
         };
 
-        function showAuthScreen() {
-            const screen = document.getElementById('authCheckScreen');
-            const main = document.getElementById('mainCatalogView');
-            screen.style.display = 'flex';
-            setTimeout(() => { screen.style.opacity = '1'; }, 10);
-            main.style.opacity = '0';
-        }
+        function updateBranding(businessName) {
+            const name = (businessName || "PRODUCTOS LS").trim();
+            document.getElementById('headerBrandName').innerText = name;
+            document.title = `${name} | Catálogo`;
 
-        function showCatalogScreen() {
-            const screen = document.getElementById('authCheckScreen');
-            const main = document.getElementById('mainCatalogView');
-            screen.style.opacity = '0';
-            setTimeout(() => {
-                screen.style.display = 'none';
-                main.style.opacity = '1';
-            }, 250);
-        }
-
-        function cleanupListeners() {
-            if (unsubscribeProducts) { unsubscribeProducts(); unsubscribeProducts = null; }
-            if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
+            const words = name.split(/\s+/).filter(Boolean);
+            let initials = "LS";
+            if (words.length >= 2) {
+                initials = (words[0][0] + words[1][0]).toUpperCase();
+            } else if (words.length === 1 && words[0].length >= 2) {
+                initials = words[0].substring(0, 2).toUpperCase();
+            }
+            document.getElementById('headerLogoBadge').innerText = initials;
         }
 
         function getProductPriceText(p) {
             const variants = Array.isArray(p.variants) ? p.variants : [];
             if (variants.length > 0) {
                 const prices = variants.map(v => parseFloat(v.priceNew)).filter(n => !Number.isNaN(n));
-                if (prices.length > 0) return `$${Math.min(...prices).toFixed(2)}`;
+                if (prices.length > 0) return `Desde $${Math.min(...prices).toFixed(2)}`;
             }
             if (p.priceNew !== undefined && p.priceNew !== null && p.priceNew !== '') {
                 const num = parseFloat(p.priceNew);
@@ -464,14 +441,18 @@
             return '---';
         }
 
+        /**
+         * Mantiene el carrito sincronizado y remueve cualquier producto o variante marcada como agotada.
+         */
         function syncCartWithLatestProducts() {
             const updatedCart = [];
             cart.forEach(item => {
                 const prod = products.find(p => p.id === item.pId);
-                if (!prod) return;
+                if (!prod || prod.outOfStock === true) return;
                 const variants = Array.isArray(prod.variants) ? prod.variants : [];
                 const variant = variants.find(v => (v.id || (v.title + v.size)) === item.vId);
-                if (!variant) return;
+                if (!variant || variant.outOfStock === true) return;
+
                 updatedCart.push({
                     pId: prod.id,
                     vId: item.vId,
@@ -486,53 +467,33 @@
             updateCartUI();
         }
 
-        function subscribeCatalogByOwner(ownerId, isSharedView = false) {
-            cleanupListeners();
-            activeOwnerId = ownerId;
-
-            // El botón Compartir solo aparece si NO estás en la vista pública del cliente
-            document.getElementById('shareBtn').classList.toggle('hidden', isSharedView);
-
-            unsubscribeUserDoc = onSnapshot(doc(db, "users", ownerId), (snap) => {
-                if (snap.exists() && snap.data().businessName) {
-                    updateBranding(snap.data().businessName);
-                }
-            }, (err) => {
-                console.warn("Error escuchando marca de usuario:", err);
-            });
-
-            const q = query(collection(db, "products"), where("ownerId", "==", ownerId));
-            unsubscribeProducts = onSnapshot(q, (snap) => {
-                products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                syncCartWithLatestProducts();
-                renderCatalog();
-            }, (err) => {
-                console.error("Error leyendo catálogo:", err);
-                products = [];
-                renderCatalog();
-            });
-        }
-
         function renderCatalog() {
             const grid = document.getElementById('catalogGrid');
             const empty = document.getElementById('catalogEmptyMsg');
+
             if (!products.length) {
                 grid.innerHTML = '';
                 empty.classList.remove('hidden');
                 return;
             }
             empty.classList.add('hidden');
+
             grid.innerHTML = products.map(p => {
                 const count = cart.filter(i => i.pId === p.id).length;
+                const isOut = p.outOfStock === true;
                 return `
-                    <div class="product-card" onclick="openModal('${p.id}')">
+                    <div class="product-card ${isOut ? 'is-out-of-stock' : ''}" onclick="openModal('${p.id}')">
+                        <span class="status-badge ${isOut ? 'status-out' : 'status-ok'}">
+                            ${isOut ? 'Agotado' : 'Disponible'}
+                        </span>
                         ${count ? `<span class="badge-count">${count}</span>` : ''}
-                        <img src="${cleanUrl(p.img)}" alt="${p.name}" onerror="this.onerror=null;this.src='https://placehold.co/400x400/ffffff/000000?text=PRODUCTOS+LS'">
+                        <img src="${cleanUrl(p.img)}" alt="${p.name}" class="w-full aspect-square object-contain mb-2 rounded-xl bg-gray-50 p-1" onerror="this.onerror=null;this.src='https://placehold.co/400x400/ffffff/000000?text=PRODUCTOS+LS';">
                         <p class="text-xs font-black uppercase truncate">${p.name}</p>
                         <p class="text-[11px] font-bold text-gray-500 mt-0.5">${getProductPriceText(p)}</p>
                     </div>
                 `;
             }).join('');
+
             lucide.createIcons();
         }
 
@@ -541,12 +502,24 @@
             currentModalFilter = 'todos';
             const prod = products.find(p => p.id === productId);
             if (!prod) return;
+
             document.getElementById('modalTitle').innerText = prod.name;
+            const statusBadge = document.getElementById('modalProductStatus');
+            if (prod.outOfStock === true) {
+                statusBadge.className = 'text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-red-500 text-white';
+                statusBadge.innerText = 'Agotado';
+            } else {
+                statusBadge.className = 'text-[9px] font-black uppercase px-2.5 py-1 rounded-full bg-emerald-500 text-white';
+                statusBadge.innerText = 'Disponible';
+            }
+
             const desc = document.getElementById('modalDesc');
             desc.innerText = prod.description || '';
             desc.classList.toggle('hidden', !prod.description);
+
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             document.getElementById('m-btn-todos').classList.add('active');
+
             renderModalVariants();
             document.getElementById('productModal').classList.add('active');
             lucide.createIcons();
@@ -573,18 +546,25 @@
 
             container.innerHTML = filtered.map(v => {
                 const vId = v.id || (v.title + v.size);
-                const selected = cart.some(i => i.pId === prod.id && i.vId === vId);
+                const isVarOut = prod.outOfStock === true || v.outOfStock === true;
+                const selected = !isVarOut && cart.some(i => i.pId === prod.id && i.vId === vId);
+
                 return `
-                    <div class="variant-card ${selected ? 'selected' : ''}" onclick="toggleVariant('${prod.id}', '${vId}')">
+                    <div class="variant-card ${selected ? 'selected' : ''} ${isVarOut ? 'is-out-of-stock' : ''}" onclick="toggleVariant('${prod.id}', '${vId}')">
                         <div class="selector-dot"></div>
-                        <img src="${cleanUrl(v.img || prod.img)}" alt="${v.title}" class="w-12 h-12 rounded-xl object-contain bg-gray-50 p-1 shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/120x120/ffffff/000000?text=LS'">
+                        <img src="${cleanUrl(v.img || prod.img)}" alt="${v.title}" class="w-12 h-12 rounded-xl object-contain bg-gray-50 p-1 shrink-0" onerror="this.onerror=null;this.src='https://placehold.co/120x120/ffffff/000000?text=LS';">
                         <div class="flex-1 min-w-0">
-                            <p class="text-xs font-black uppercase truncate">${v.title}</p>
-                            <p class="text-[10px] text-gray-500">${v.gender} · ${v.size}</p>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <p class="text-xs font-black uppercase truncate">${v.title}</p>
+                                <span class="text-[8px] font-black uppercase px-2 py-0.5 rounded-full ${isVarOut ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-700'}">
+                                    ${isVarOut ? 'Agotado' : 'Disponible'}
+                                </span>
+                            </div>
+                            <p class="text-[10px] text-gray-500 mt-0.5">${v.gender || 'Unisex'} · ${v.size || ''}</p>
                         </div>
                         <div class="text-right shrink-0">
                             ${v.priceOld ? `<p class="text-[10px] text-gray-400 line-through">$${Number(v.priceOld).toFixed(2)}</p>` : ''}
-                            <p class="text-sm font-black">$${Number(v.priceNew).toFixed(2)}</p>
+                            <p class="text-sm font-black">$${Number(v.priceNew || 0).toFixed(2)}</p>
                         </div>
                     </div>
                 `;
@@ -595,9 +575,16 @@
             const prod = products.find(p => p.id === pId);
             const v = prod?.variants?.find(item => (item.id || (item.title + item.size)) === vId);
             if (!prod || !v) return;
+
+            if (prod.outOfStock === true || v.outOfStock === true) {
+                showToast("Este artículo está agotado");
+                return;
+            }
+
             const idx = cart.findIndex(i => i.pId === pId && i.vId === vId);
-            if (idx >= 0) cart.splice(idx, 1);
-            else {
+            if (idx >= 0) {
+                cart.splice(idx, 1);
+            } else {
                 cart.push({
                     pId,
                     vId,
@@ -638,42 +625,62 @@
             window.open(`https://wa.me/${phone}?text=${text}`, '_blank', 'noopener,noreferrer');
         };
 
-        window.enableTestMode = () => {
-            const spaceId = localStorage.getItem('ls_active_space_id') || 'demo-usuario-a';
-            activeOwnerId = spaceId;
-            localStorage.setItem('testMode', 'true');
-            cleanupListeners();
+        function subscribeCatalog(ownerId) {
+            if (unsubscribeProducts) { unsubscribeProducts(); unsubscribeProducts = null; }
+            if (unsubscribeUserDoc) { unsubscribeUserDoc(); unsubscribeUserDoc = null; }
+
+            unsubscribeUserDoc = onSnapshot(doc(db, "users", ownerId), (snap) => {
+                if (snap.exists() && snap.data().businessName) {
+                    updateBranding(snap.data().businessName);
+                }
+            });
+
+            const q = query(collection(db, "products"), where("ownerId", "==", ownerId));
+            unsubscribeProducts = onSnapshot(q, (snap) => {
+                products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                syncCartWithLatestProducts();
+                renderCatalog();
+                if (document.getElementById('productModal').classList.contains('active') && currentProductId) {
+                    window.openModal(currentProductId);
+                }
+            }, (err) => {
+                console.error("Error leyendo catálogo:", err);
+                products = [];
+                renderCatalog();
+            });
+        }
+
+        function loadLocalSpace(spaceId) {
             try {
                 const raw = localStorage.getItem(`ls_products_${spaceId}`);
                 products = raw ? JSON.parse(raw) : [];
             } catch (_) {
                 products = [];
             }
-            const brand = localStorage.getItem(`ls_brand_${spaceId}`) || 'PRODUCTOS LS';
+            const brand = localStorage.getItem(`ls_brand_${spaceId}`) || "PRODUCTOS LS";
             updateBranding(brand);
-            document.getElementById('headerSubStatus').innerText = 'Vista de Prueba';
-            document.getElementById('shareBtn').classList.remove('hidden');
+            document.getElementById('headerSubStatus').innerText = "Vista de Prueba";
+            syncCartWithLatestProducts();
             renderCatalog();
-            showCatalogScreen();
-            lucide.createIcons();
-        };
+        }
 
-        // Si viene con ?tienda=UID -> entra directo como cliente (sin login ni botones de admin)
-        if (sharedOwnerId) {
-            document.getElementById('headerSubStatus').innerText = 'Catálogo en línea';
-            subscribeCatalogByOwner(sharedOwnerId, true);
-            showCatalogScreen();
+        if (sharedOwnerId && !sharedOwnerId.startsWith('demo-')) {
+            hideAuthScreen();
+            subscribeCatalog(sharedOwnerId);
+        } else if (sharedOwnerId && sharedOwnerId.startsWith('demo-')) {
+            hideAuthScreen();
+            loadLocalSpace(sharedOwnerId);
         } else {
             onAuthStateChanged(auth, (user) => {
                 if (user) {
                     localStorage.removeItem('testMode');
-                    document.getElementById('headerSubStatus').innerText = 'Catálogo';
-                    subscribeCatalogByOwner(user.uid, false);
-                    showCatalogScreen();
+                    hideAuthScreen();
+                    subscribeCatalog(user.uid);
                 } else if (localStorage.getItem('testMode') === 'true') {
-                    enableTestMode();
+                    const spaceId = localStorage.getItem('ls_active_space_id') || 'demo-usuario-a';
+                    hideAuthScreen();
+                    loadLocalSpace(spaceId);
                 } else {
-                    cleanupListeners();
                     products = [];
                     renderCatalog();
                     showAuthScreen();
@@ -681,6 +688,13 @@
                 lucide.createIcons();
             });
         }
+
+        window.addEventListener('storage', (e) => {
+            const spaceId = sharedOwnerId || localStorage.getItem('ls_active_space_id') || 'demo-usuario-a';
+            if (e.key === `ls_products_${spaceId}` || e.key === `ls_brand_${spaceId}`) {
+                loadLocalSpace(spaceId);
+            }
+        });
 
         lucide.createIcons();
     </script>
