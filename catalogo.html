@@ -243,6 +243,12 @@
     <!-- Header público del catálogo -->
     <header class="p-4 sm:p-5 bg-white border-b flex justify-between items-center sticky top-0 z-40" style="border-color: var(--border-color);">
         <div class="flex items-center gap-3 min-w-0">
+            <div id="headerLogoBadge" class="w-9 h-9 bg-black rounded-xl flex items-center justify-center text-white font-black text-xs italic shrink-0">LS</div>
+            <div class="min-w-0">
+                <h1 id="headerBrandName" class="font-black text-sm uppercase tracking-tight italic leading-none truncate">PRODUCTOS LS</h1>
+                <p id="headerSubStatus" class="text-[9px] font-bold text-gray-400 uppercase tracking-wider mt-0.5 truncate">Catálogo en línea</p>
+            </div>
+        </div>
         <div class="flex items-center gap-3 shrink-0">
             <button type="button" onclick="shareCatalog()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border text-[10px] font-black uppercase tracking-wider cursor-pointer hover:bg-gray-50 transition" style="border-color: var(--border-color);" title="Compartir catálogo">
                 <i data-lucide="share-2" class="w-4 h-4"></i>
@@ -495,8 +501,8 @@
                             ${isOut ? 'Agotado' : 'Disponible'}
                         </span>
                         ${count ? `<span class="badge-count">${count}</span>` : ''}
-                        <img src="${cleanUrl(p.img)}" alt="${p.name}" class="w-full aspect-square object-contain mb-2 rounded-xl bg-gray-50 p-1 border" style="border-color: var(--border-color);" onerror="this.onerror=null;this.src='https://placehold.co/400x400/ffffff/000000?text=PRODUCTOS+LS';">
-                        <p class="text-xs font-black uppercase truncate border-b pb-1 mt-1" style="border-color: var(--border-color);">${p.name}</p>
+                        <img src="${cleanUrl(p.img)}" alt="${p.name}" class="w-full aspect-square object-contain mb-2 rounded-xl bg-gray-50 p-1" onerror="this.onerror=null;this.src='https://placehold.co/400x400/ffffff/000000?text=PRODUCTOS+LS';">
+                        <p class="text-xs font-black uppercase truncate mt-1">${p.name}</p>
                         <p class="text-[11px] font-bold text-gray-500 mt-0.5">${getProductPriceText(p)}</p>
                     </div>
                 `;
